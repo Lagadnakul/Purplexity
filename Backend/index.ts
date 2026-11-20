@@ -1,71 +1,112 @@
 import express from "express";
 import { tavily } from "@tavily/core";
-import { openai } from "@ai-sdk/openai";
-import { streamText, Output } from "ai";
-import { z } from "zod";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { streamText } from "ai";
 
 import { PROMPT_TEMPLATE, SYSTEM_PROMPT } from "./prompt";
 
-const client = tavily({
-  apiKey: process.env.TAVILY_API_KEY,
+const NVIDIA_API_KEY = process.env.NVIDIA_API_KEY;
+const TAVILY_API_KEY = process.env.TAVILY_API_KEY;
+
+if (!NVIDIA_API_KEY) {
+  throw new Error("NVIDIA_API_KEY is missing in .env");
+}
+
+if (!TAVILY_API_KEY) {
+  throw new Error("TAVILY_API_KEY is missing in .env");
+}
+
+const nvidia = createOpenAICompatible({
+  name: "nvidia",
+  baseURL: "https://integrate.api.nvidia.com/v1",
+  apiKey: NVIDIA_API_KEY,
+});
+
+const tavilyClient = tavily({
+  apiKey: TAVILY_API_KEY,
 });
 
 const app = express();
-
 app.use(express.json());
 
 app.post("/purplexity_ask", async (req, res) => {
-  try {
-    const query =
-      typeof req.body?.query === "string"
-        ? req.body.query.trim()
-        : "";
+  const rawQuery: unknown = req.body?.query;
 
-    if (!query) {
-      return res.status(400).json({
-        error: "A non-empty query is required",
-      });
-    }
-
-    const webSearchResponse = await client.search(query, {
-      searchDepth: "advanced",
-      maxResults: 5,
+  if (typeof rawQuery !== "string" || !rawQuery.trim()) {
+    return res.status(400).json({
+      error: "A valid query is required",
     });
+  }
 
-    const webSearchResult = webSearchResponse.results;
+  const query = rawQuery.trim();
 
-    const prompt =
-      SYSTEM_PROMPT +
-      "\n" +
-      PROMPT_TEMPLATE
-        .replace(
-          "{{WEB_SEARCH-RESULTS}}",
-          JSON.stringify(webSearchResult),
-        )
-        .replace("{{USER_QUERY}}", query);
+  const sendEvent = (data: object) => {
+    if (!res.destroyed && !res.writableEnded) {
+      res.write(`data: ${JSON.stringify(data)}\n\n`);
+    }
+  };
+
+  try {
+    // Find sources with Tavily.
+    const searchResponse = await tavilyClient.search(query, {
+      searchDepth: "advanced",
+    });
+    const sources = searchResponse.results;
+
+    // Give Nemotron both the question and the search results.
+    const prompt = PROMPT_TEMPLATE.replace(
+      /\{\{WEB_SEARCH-RESULTS\}\}|\{\{USER_QUERY\}\}/g,
+      (placeholder) =>
+        placeholder === "{{USER_QUERY}}"
+          ? query
+          : JSON.stringify(sources, null, 2),
+    );
 
     const result = streamText({
-      model: openai("gpt-4o-mini"),
+      model: nvidia.chatModel("nvidia/nemotron-3.5-lightning-30b-a3b"),
+      system: SYSTEM_PROMPT,
       prompt,
-      output: Output.object({
-        schema: z.object({
-          answer: z.string(),
-          followUps: z.array(z.string()),
-        }),
-      }),
     });
 
-    result.pipeTextStreamToResponse(res);
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.flushHeaders();
+
+    // Forward answer text and handle provider errors from the stream.
+    for await (const part of result.fullStream) {
+      if (part.type === "error") {
+        throw part.error;
+      }
+
+      if (part.type === "text-delta") {
+        sendEvent({ type: "text", content: part.text });
+      }
+    }
+
+    sendEvent({ type: "sources", content: sources });
+    sendEvent({ type: "done" });
+    res.end();
   } catch (error) {
-    console.error("Purplexity request failed:", error);
+    const message = "Unable to process your question";
+
+    console.error(
+      "Purplexity request failed:",
+      error instanceof Error ? error.message : String(error),
+    );
+
+    if (res.destroyed || res.writableEnded) {
+      return;
+    }
 
     if (!res.headersSent) {
-      res.status(500).json({
-        error: "Unable to answer the request",
-      });
-    } else {
-      res.end();
+      res.status(500).json({ error: message });
+      return;
     }
+
+    sendEvent({ type: "error", message });
+    res.end();
   }
 });
 
