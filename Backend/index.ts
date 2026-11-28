@@ -29,6 +29,26 @@ const tavilyClient = tavily({
 const app = express();
 app.use(express.json());
 
+//signup
+app.post("/signup", async (req,res) => {
+
+});
+
+//Sign In
+app.post("/signin",async (req,res) => {
+
+});
+
+//Past Conversations get
+app.get("/conversations", async (req,res) => {
+
+})
+
+//past conversations get
+app.post("/conversations", async(req,res) => {
+  
+})
+
 app.post("/purplexity_ask", async (req, res) => {
   const rawQuery: unknown = req.body?.query;
 
