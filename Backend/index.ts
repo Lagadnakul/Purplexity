@@ -27,29 +27,7 @@ const tavilyClient = tavily({
   apiKey: TAVILY_API_KEY,
 });
 
-const app = express();
-app.use(express.json());
 
-const user = await db.orm.public.User.upsert({
-  create: {
-    email: "nakul@gmail.com",
-    provider: "Github",
-    name: "nakul",
-  },
-  update: {},
-  conflictOn: { email: "nakul@gmail.com" },
-});
-console.log("Test user:", user);
-
-//signup
-app.post("/signup", async (req,res) => {
-
-});
-
-//Sign In
-app.post("/signin",async (req,res) => {
-
-});
 
 //Past Conversations get
 app.get("/conversations", async (req,res) => {
