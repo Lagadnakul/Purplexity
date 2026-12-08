@@ -1,9 +1,10 @@
-import express from "express";
-import { tavily } from "@tavily/core";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { tavily } from "@tavily/core";
 import { streamText } from "ai";
+import express from "express";
 
 import { PROMPT_TEMPLATE, SYSTEM_PROMPT } from "./prompt";
+import { db } from "./src/prisma/db";
 
 const NVIDIA_API_KEY = process.env.NVIDIA_API_KEY;
 const TAVILY_API_KEY = process.env.TAVILY_API_KEY;
@@ -28,6 +29,17 @@ const tavilyClient = tavily({
 
 const app = express();
 app.use(express.json());
+
+const user = await db.orm.public.User.upsert({
+  create: {
+    email: "nakul@gmail.com",
+    provider: "Github",
+    name: "nakul",
+  },
+  update: {},
+  conflictOn: { email: "nakul@gmail.com" },
+});
+console.log("Test user:", user);
 
 //signup
 app.post("/signup", async (req,res) => {
