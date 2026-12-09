@@ -1,6 +1,19 @@
+
+import { createClient } from "../lib/client";
+const supabase = createClient();
+ 
 export default function Auth() {
 
-    function login() {
+   async function login(provider: "github" | "email") {
+        const { data, error } = await supabase.auth.signInWithOAuth ({
+            provider: 'github'
+        })
+
+        if(error) {
+            alert("Error while signing in");
+        } else{
+            alert("Signed in ")
+        }
 
     }
     return <div>
