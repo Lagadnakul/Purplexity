@@ -1,10 +1,12 @@
+import "dotenv/config";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { tavily } from "@tavily/core";
 import { streamText } from "ai";
 import express from "express";
+import cors from "cors";
 
 import { PROMPT_TEMPLATE, SYSTEM_PROMPT } from "./prompt";
-import { db } from "./src/prisma/db";
+import { middleware } from "./middleware";
 
 const NVIDIA_API_KEY = process.env.NVIDIA_API_KEY;
 const TAVILY_API_KEY = process.env.TAVILY_API_KEY;
@@ -27,19 +29,23 @@ const tavilyClient = tavily({
   apiKey: TAVILY_API_KEY,
 });
 
-
+const app = express();
+app.use(express.json());
+app.use(cors());
 
 //Past Conversations get
-app.get("/conversations", async (req,res) => {
-
-})
+app.get("/conversations", middleware, async (req, res) => {
+  res.json({
+    userId: req.userId,
+  });
+});
 
 //past conversations get
-app.post("/conversations", async(req,res) => {
-  
-})
+app.post("/conversations", middleware, async (_req, res) => {
+  res.status(501).json({ error: "Creating conversations is not implemented" });
+});
 
-app.post("/purplexity_ask", async (req, res) => {
+app.post("/purplexity_ask", middleware, async (req, res) => {
   const rawQuery: unknown = req.body?.query;
 
   if (typeof rawQuery !== "string" || !rawQuery.trim()) {
@@ -120,6 +126,6 @@ app.post("/purplexity_ask", async (req, res) => {
   }
 });
 
-app.listen(3000, () => {
-  console.log("Server running at http://localhost:3000");
+app.listen(3001, () => {
+  console.log("Server running at http://localhost:3001");
 });

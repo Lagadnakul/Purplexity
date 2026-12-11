@@ -9,7 +9,7 @@ model User {
   posts     Post[]
   createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
-  supabaseId String
+  supabaseId String?
   conversations Conversation[]
 }
 

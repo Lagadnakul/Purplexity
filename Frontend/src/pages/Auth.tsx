@@ -1,24 +1,37 @@
 
 import { createClient } from "../lib/client";
 const supabase = createClient();
- 
+
 export default function Auth() {
+    async function loginWithOAuth(provider: "github" | "google") {
+        const { error } = await supabase.auth.signInWithOAuth({ provider });
 
-   async function login(provider: "github" | "email") {
-        const { data, error } = await supabase.auth.signInWithOAuth ({
-            provider: 'github'
-        })
-
-        if(error) {
+        if (error) {
             alert("Error while signing in");
-        } else{
-            alert("Signed in ")
+    }
+    }
+
+    async function loginWithEmail() {
+        const email = window.prompt("Enter your email address")?.trim();
+        if (!email) {
+            return;
         }
 
+        const { error } = await supabase.auth.signInWithOtp({ email });
+
+        if (error) {
+            alert("Error while signing in");
+            return;
+        }
+
+        alert("Check your email for a sign-in link");
     }
-    return <div>
-        <button onClick={() => login("Email")}>Login with Email</button>
-        <button>Login with Google</button>
-        <button onClick={() => login("Github")}>Login with Github</button>
-             </div>
+
+    return (
+        <div>
+            <button onClick={loginWithEmail}>Login with Email</button>
+            <button onClick={() => loginWithOAuth("google")}>Login with Google</button>
+            <button onClick={() => loginWithOAuth("github")}>Login with GitHub</button>
+        </div>
+    );
 }

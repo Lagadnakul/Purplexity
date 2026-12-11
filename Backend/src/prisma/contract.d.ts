@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'017597cd47c55d27160985a686150ff8026e75198b6488470d4958b7bc004bd9'>;
+  StorageHashBase<'58ef7a22ccd0da541dfb88131d802299a467e4182353ac91dbd490648a015e53'>;
 export type ExecutionHash =
   ExecutionHashBase<'313a332f2df95526acb6daa53bff7edbfdcaab4c3aa1667b8431371fc0a77602'>;
 export type ProfileHash =
@@ -358,6 +358,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['User']['id'];
     name: FieldOutputTypes['public']['User']['name'];
     provider: FieldOutputTypes['public']['User']['provider'];
+    supabaseId: FieldOutputTypes['public']['User']['supabaseId'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     username: FieldOutputTypes['public']['User']['username'];
     conversations: public_Conversation[];
@@ -618,6 +619,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly supabaseId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly updatedAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -856,6 +863,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly supabaseId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly updatedAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -899,6 +910,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly name: { readonly column: 'name' };
                 readonly provider: { readonly column: 'provider' };
+                readonly supabaseId: { readonly column: 'supabaseId' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly username: { readonly column: 'username' };
               };

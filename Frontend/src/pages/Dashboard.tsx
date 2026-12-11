@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { createClient } from "../lib/client";
+import axios from "axios";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { createClient } from "../lib/client";
+import { BACKEND_URL } from "../lib/config";
 
 const supabase = createClient();
 
@@ -23,6 +25,39 @@ export default function Dashboard() {
 
     void getInfo();
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+
+    async function getExistingConversation() {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (error) {
+        console.error("Could not get session:", error.message);
+        return;
+      }
+
+      const token = data.session?.access_token;
+      if (!token) {
+        return;
+      }
+
+      try {
+        const response = await axios.get(`${BACKEND_URL}/conversations`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        console.log(response.data);
+      } catch (error) {
+        console.error("Could not get conversations:", error);
+      }
+    }
+
+    void getExistingConversation();
+  }, [user]);
 
   async function handleLogout() {
     const { error } = await supabase.auth.signOut();

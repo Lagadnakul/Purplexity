@@ -344,6 +344,13 @@
                   "kind": "scalar"
                 }
               },
+              "supabaseId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -410,6 +417,9 @@
                 },
                 "provider": {
                   "column": "provider"
+                },
+                "supabaseId": {
+                  "column": "supabaseId"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -705,6 +715,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "supabaseId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -749,7 +764,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "017597cd47c55d27160985a686150ff8026e75198b6488470d4958b7bc004bd9"
+    "storageHash": "58ef7a22ccd0da541dfb88131d802299a467e4182353ac91dbd490648a015e53"
   },
   "execution": {
     "executionHash": "313a332f2df95526acb6daa53bff7edbfdcaab4c3aa1667b8431371fc0a77602",
